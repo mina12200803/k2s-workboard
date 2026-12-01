@@ -760,6 +760,12 @@ body{background:radial-gradient(900px 520px at 105% -10%,#FFE6F1 0%,transparent 
 .pm-strip button:hover{background:#fff;border-color:#DCD0F7}
 .pm-strip button[aria-pressed="true"]{background:var(--accent-soft);border-color:#B9A9FA;color:var(--accent-strong);box-shadow:0 6px 14px -8px rgba(124,107,242,.6)}
 .pm-strip .av.sm{width:26px;height:26px;font-size:11px}
+/* スマホのカレンダー用URL */
+.cal-row{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.cal-h{display:flex;align-items:baseline;gap:8px}
+.cal-url{display:flex;gap:6px}
+.cal-url .inp{flex:1;min-width:0;font-size:12px;height:34px}
+.cal-acts{display:flex;gap:6px;flex-wrap:wrap}
 /* 月カレンダー・社用車：丸の代わりに種類の文字ラベル */
 .chip:not(.rng)::before{display:none}
 .chip .lb{display:inline-block;background:color-mix(in srgb,var(--cat) 74%,#2B2541);color:#fff;font-size:11px;font-weight:600;line-height:1.5;border-radius:5px;padding:0 6px;margin-right:5px;white-space:nowrap}
@@ -1052,6 +1058,10 @@ function startSync(){
     DB.collection(privPath()).onSnapshot(snap => {
       S.privEvents = snap.docs.map(d => ({id:d.id, ...d.data(), private:true})); mergeEvents(); render();
     }, () => {});
+    // スマホのカレンダー用の自分専用URL（本人の分だけ読める）
+    DB.collection("calTokens").where("uid", "==", S.viewerId).onSnapshot(snap => {
+      S.calTokens = snap.docs.map(d => ({id:d.id, ...d.data()})).filter(t => !t.revoked); render();
+    }, () => { S.calTokens = []; });
     DB.doc("config/route").onSnapshot(d => { S.route = d.exists ? {...S.route, ...d.data()} : S.route; render(); }, () => {});
     // 自分の名簿（allow/自分のアドレス）：本人も読める
     DB.doc("allow/" + myEmail()).onSnapshot(d => {
@@ -1815,6 +1825,7 @@ function viewSettings(){
         <p class="note" style="margin:0">申請者本人が承認者の場合、その段階は自動で飛ばされます。決裁されると、申請者のスケジュールに出張予定が自動で入ります。</p>
         <div><button class="btn primary sm" data-act="save-route">ルートを保存</button></div>
       </div></section>${canManage() ? "" : "-->"}
+      ${S.mode === "db" ? calPanel() : ""}
       <section class="panel"><header><h2>アカウントとデータ</h2></header><div class="body" style="padding-top:14px;font-size:13px;line-height:1.7;display:flex;flex-direction:column;gap:10px">
         ${S.mode === "db"
           ? `<div>ログイン中：<b>${esc((S.authUser||{}).email||"")}</b><br>予定と申請は、ログインした全員とリアルタイムで共有されます。電波のない場所で入力した内容は、つながったときに自動で送信されます。</div><div><button class="btn sm" data-act="logout">ログアウト</button></div>`
@@ -1831,6 +1842,44 @@ function viewSettings(){
   </div>`;
 }
 
+/* ---------- スマホのカレンダー（iPhone・Googleカレンダー）に表示 ---------- */
+const CAL_BASE = "https://k2s-calendar.eigyo2.workers.dev";
+const calUrl = t => `${CAL_BASE}/cal/${t.id}.ics`;
+function calPanel(){
+  const list = (S.calTokens || []).sort((a,b) => (a.scope === "all") - (b.scope === "all"));
+  const row = t => {
+    const u = calUrl(t), wc = u.replace(/^https:/, "webcal:");
+    return `<div class="cal-row">
+      <div class="cal-h"><b>${t.scope === "all" ? "全員の予定" : "自分の予定"}</b><span class="note">作成 ${esc((t.createdAt||"").slice(0,10))}</span></div>
+      <div class="cal-url"><input class="inp" readonly value="${esc(u)}" aria-label="カレンダーのURL"><button class="btn sm" data-act="cal-copy" data-url="${esc(u)}">${ic("copy")}コピー</button></div>
+      <div class="cal-acts">
+        <a class="btn sm" href="${esc(wc)}">iPhoneに追加</a>
+        <a class="btn sm" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(wc)}" target="_blank" rel="noopener">Googleカレンダーに追加</a>
+        <button class="btn sm ghost" data-act="cal-del" data-id="${esc(t.id)}">使えなくする</button>
+      </div>
+    </div>`;
+  };
+  const has = s => list.some(t => (t.scope || "me") === s);
+  return `<section class="panel"><header><h2>スマホのカレンダーに表示</h2></header><div class="body" style="display:flex;flex-direction:column;gap:12px;padding-top:14px;font-size:13px;line-height:1.7">
+    <div>ワークボードの予定を、iPhoneのカレンダーやGoogleカレンダーに自動で表示できます（見るだけ。1時間ほどで新しい予定が反映されます）。</div>
+    ${list.map(row).join("")}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${has("me") ? "" : `<button class="btn primary sm" data-act="cal-new" data-scope="me">${ic("plus")}自分の予定のURLを作る</button>`}
+      ${has("all") ? "" : `<button class="btn sm" data-act="cal-new" data-scope="all">${ic("plus")}全員の予定のURLを作る</button>`}
+    </div>
+    <details class="note"><summary>登録のしかた</summary>
+      <p style="margin:6px 0"><b>iPhone</b>：iPhoneでこの画面を開いて「iPhoneに追加」を押し、「照会」を押す。<br>または「設定」→「カレンダー」→「アカウント」→「アカウントを追加」→「その他」→「照会するカレンダーを追加」にURLを貼り付ける。</p>
+      <p style="margin:6px 0"><b>Googleカレンダー</b>：パソコンでこの画面を開いて「Googleカレンダーに追加」を押し、「追加」を押す（スマホのGoogleカレンダーにも出ます）。</p>
+      <p style="margin:6px 0">URLは自分専用です。人に教えると予定が見えてしまうので、教えないでください。もし漏れたら「使えなくする」を押して作り直してください。</p>
+    </details>
+  </div></section>`;
+}
+async function calNew(scope){
+  const b = new Uint8Array(24); crypto.getRandomValues(b);
+  const id = btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  try { await DB.collection("calTokens").doc(id).set({uid:S.viewerId, memberId:S.meId || "", scope, createdAt:nowIso()}); toast("URLを作りました"); }
+  catch(e){ toast("作れませんでした（" + (e.code || e.message) + "）"); }
+}
 /* ============ モーダル共通 ============ */
 function openModal(html, type, data){
   S.modal = {type, data};
@@ -2233,6 +2282,9 @@ document.addEventListener("click", async e => {
     return;
   }
   const a = el.dataset.act;
+  if(a === "cal-new"){ calNew(el.dataset.scope); return; }
+  if(a === "cal-copy"){ try { await navigator.clipboard.writeText(el.dataset.url); toast("URLをコピーしました"); } catch(e){ toast("コピーできませんでした。URLを長押しして選んでください"); } return; }
+  if(a === "cal-del"){ if(await confirmBox("このURLを使えなくします。スマホのカレンダーに登録していた場合は、表示されなくなります。", "使えなくする", true)){ try { await DB.collection("calTokens").doc(el.dataset.id).delete(); toast("使えなくしました"); } catch(e){ toast("できませんでした"); } } return; }
   if(a === "who"){ if(S.mode === "db" && S.meId){ S.view = "settings"; render(); } else openWho(); }
   else if(a === "logout-now"){ AUTH.signOut(); }
   else if(a === "signup-toggle"){ S.signup = !S.signup; $("#root").innerHTML = viewLogin(); }
