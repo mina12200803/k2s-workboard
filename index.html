@@ -751,6 +751,10 @@ body{background:radial-gradient(900px 520px at 105% -10%,#FFE6F1 0%,transparent 
 @media (max-width:820px){
   .sched-head,body.sched-on .fab{display:none}
   body.sched-on .main{padding-top:8px}
+  /* 上の「‹ 日付 › 今日 全員 ＋」と「リスト｜週｜月」のバーは、スクロールしても上に残す */
+  .m-sched .toolbar.m-bar,.m-sched.m-stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;margin-left:-16px;margin-right:-16px;padding:8px 16px 8px;background:rgba(250,247,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 -60px 0 0 rgba(250,247,255,.94),0 10px 16px -14px rgba(80,60,140,.35)}
+  .m-sched.m-stick{margin-bottom:8px}
+  .m-sched.m-stick .toolbar.m-bar{position:static;margin:0;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
   body.fm-on .main{padding-bottom:0}
   body.fm-on.fm-tall .main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
@@ -1466,7 +1470,7 @@ function viewSchedule(){
       `<div class="m-sched">${mobileToolbar()}<div class="pm-wrap">${monthGrid(true)}</div></div>`;
   }
   if(mode === "week" && S.filter !== "all"){
-    return head + `<div class="d-sched">${toolbar}</div><div class="m-sched">${mobileToolbar()}</div>` + personalList();
+    return head + `<div class="d-sched">${toolbar}</div><div class="m-sched m-stick">${mobileToolbar()}</div>` + personalList();
   }
   // 人ごと × 全員：PCでもスマホと同じ「その日の予定を人ごとのカード」で見せる
   if(mode === "week"){
