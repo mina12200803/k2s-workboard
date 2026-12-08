@@ -1,8 +1,8 @@
 // K2S ワークボード — オフライン対応（画面ファイルを端末に保存）
 // アプリを更新したら VERSION の数字を上げてください。
-const VERSION = "k2s-v14";
+const VERSION = "k2s-v15";
 const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest",
-  "favicon-64.png", "icon-180.png", "icon-192.png", "icon-512.png"];
+  "icons/favicon-64.png", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, {cache:"reload"})))).then(() => self.skipWaiting()));

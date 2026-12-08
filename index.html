@@ -17,8 +17,8 @@
 <meta name="theme-color" content="#F4F5F7">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon-64.png" type="image/png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -573,7 +573,7 @@ img{max-width:100%}
 body{background:radial-gradient(900px 520px at 105% -10%,#FFE6F1 0%,transparent 60%),radial-gradient(820px 520px at -10% 110%,#DDF6EF 0%,transparent 60%),var(--bg);background-attachment:fixed}
 /* サイドバー：ミント → ラベンダー → ピンク */
 .side{background:linear-gradient(180deg,#E3F6F0 0%,#EFEAFF 52%,#FFEDF4 100%);border-right:1px solid var(--line)}
-.brand-mark{background:url(favicon-64.png) center/cover no-repeat;color:transparent;box-shadow:0 6px 14px -6px rgba(15,181,154,.55)}
+.brand-mark{background:url(icons/favicon-64.png) center/cover no-repeat;color:transparent;box-shadow:0 6px 14px -6px rgba(15,181,154,.55)}
 .brand b{color:var(--side-ink)}
 .brand small{color:var(--side-ink-2)}
 .nav button{color:var(--side-ink-2)}
@@ -603,7 +603,7 @@ body{background:radial-gradient(900px 520px at 105% -10%,#FFE6F1 0%,transparent 
 .rowhead.band .nm{color:#13A388}
 /* ログイン・合言葉の画面 */
 .login{background:radial-gradient(700px 420px at 15% 0%,#E3F6F0 0%,transparent 65%),radial-gradient(700px 420px at 90% 10%,#FFE6F1 0%,transparent 65%),radial-gradient(800px 500px at 50% 110%,#EFEAFF 0%,transparent 65%),var(--bg)}
-.brand-mark.big{background:url(icon-192.png) center/cover no-repeat;color:transparent;width:72px;height:72px;border-radius:18px;box-shadow:0 12px 26px -12px rgba(15,181,154,.6)}
+.brand-mark.big{background:url(icons/icon-192.png) center/cover no-repeat;color:transparent;width:72px;height:72px;border-radius:18px;box-shadow:0 12px 26px -12px rgba(15,181,154,.6)}
 .login-card h1{color:var(--ink)}
 /* ================= スケジュール表：線を減らし余白を広げた上質なデザイン ================= */
 .cal-wrap{border:0;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:22px;box-shadow:0 2px 6px rgba(90,70,150,.05),0 24px 50px -24px rgba(110,80,200,.28);padding:6px 6px 10px}
@@ -1354,7 +1354,7 @@ function draw(){
   const banner = S.slow ? `<div class="banner warn">${ic("warn")}<span>サーバーに接続できていません（オフラインの可能性があります）。表示が古いことがあります。入力した内容は、つながったときに送信されます。</span></div>`
     : S.mode === "local" ? `<div class="banner info">${ic("info")}<span>お試しモードです。入力した内容はこの端末の中だけに保存され、ほかの人には共有されません。共有するには手順書に沿ってサーバー（Firebase）を設定してください。</span></div>` : "";
   const fabAction = S.view === "trips" ? "new-trip" : S.view === "settings" ? "" : "new-event";
-  const mtKey = ymd(mondayOf(S.anchor)) + S.anchor.getMonth();
+  const mtKey = ymd(S.anchor) + S.anchor.getMonth();
   const keepScroll = {};
   for(const sel of [".mt-wrap", ".mtab-wrap"]){ const o = document.querySelector(sel); if(o && o.dataset.week === mtKey) keepScroll[sel] = o.scrollLeft; }
   document.body.classList.toggle("sched-on", S.view === "schedule");
@@ -1459,7 +1459,7 @@ function viewSchedule(){
   // 表（全員）：PCは「月」なら1か月ぶん・「週」なら1週間の メンバー×日付。スマホは1週間
   if(isTable && S.filter === "all"){
     const pc = mode === "month" ? monthTable() : `<div class="cal-wrap">${weekGrid(days, false, true)}</div>`;
-    return head + `<div class="d-sched">${toolbar}${pc}${legend}</div>` + (S.mSpan === "week" ? mobileTable(days) : mobileMonth());
+    return head + `<div class="d-sched">${toolbar}${pc}${legend}</div>` + (S.mSpan === "week" ? mobileTable(mWeekDays()) : mobileMonth());
   }
   // 表（自分だけ・特定の人）：PCは「月」なら1か月カレンダー・「週」なら1週間。スマホは1か月カレンダー
   if(isTable){
@@ -1627,6 +1627,8 @@ function monthTable(){
   const days = [...Array(n)].map((_, i) => new Date(y, mo, i + 1));
   return `<div class="cal-wrap mtab-wrap">${weekGrid(days, false, true).replace('<div class="week">', `<div class="week mtab" style="--n:${n}">`)}</div>`;
 }
+// スマホの「週」：月曜からではなく、見ている日（ふだんは今日）から7日分を並べる（金曜でも次の木曜まで見える）
+function mWeekDays(){ const s = new Date(S.anchor.getFullYear(), S.anchor.getMonth(), S.anchor.getDate()); return [...Array(7)].map((_, i) => addDays(s, i)); }
 function mobileTable(days){
   const clash = clashSet();
   const td = todayStr();
@@ -1643,7 +1645,7 @@ function mobileTable(days){
     h += `<div class="mt-name ${isMe?"me":""}">${av(m.id, true)}<span>${esc(m.name)}</span></div>` + days.map(d => { const k = ymd(d); const evs = S.events.filter(e => onDay(e,k) && (e.memberIds||[]).includes(m.id) && !e.allCompany).sort(cmpEv); return `<div class="mt-cell ${cls(d)}" data-add="${m.id}|${k}">${evs.map(ev).join("")}</div>`; }).join("");
   }
   const r = `${days[0].getMonth()+1}月${days[0].getDate()}日 〜 ${days[6].getMonth()+1}月${days[6].getDate()}日`;
-  return `<div class="m-sched">${mobileToolbar()}<div class="mt-range"><span>横にスワイプで他の曜日</span></div><div class="mt-wrap"><div class="mt-grid">${h}</div></div></div>`;
+  return `<div class="m-sched">${mobileToolbar()}<div class="mt-range"><span>横にスワイプで先の日・矢印で次の7日</span></div><div class="mt-wrap"><div class="mt-grid">${h}</div></div></div>`;
 }
 function weekGrid(days, byFacility, allMembers){
   const clash = clashSet();
@@ -1683,7 +1685,7 @@ function mobileToolbar(){
   const opts = [["all","全員"],["me","自分だけ"], ...sortedMembers().map(m => [m.id, m.name])];
   const table = S.layout === "table", monthly = table && (S.filter !== "all" || S.mSpan !== "week");
   const now = !table ? "list" : monthly ? "month" : "week";
-  const a = mondayOf(S.anchor), b = addDays(a, 6);
+  const a = mWeekDays()[0], b = addDays(a, 6);
   const title = monthly ? `${S.anchor.getFullYear()}年${S.anchor.getMonth()+1}月` : `${a.getMonth()+1}/${a.getDate()}〜${a.getMonth() !== b.getMonth() ? `${b.getMonth()+1}/` : ""}${b.getDate()}`;
   const unit = monthly ? "月" : "週";
   // 1人だけを見ているときの「週」は「リスト」と同じ内容になるので出さない
@@ -2253,6 +2255,7 @@ document.addEventListener("click", async e => {
     const v = el.dataset.mtab;
     S.layout = v === "list" ? "person" : "table"; ls.set("k2s-layout", S.layout);
     if(v !== "list" && S.filter === "all"){ S.mSpan = v; ls.set("k2s-mspan", v); }
+    if(v === "week") S.anchor = new Date();  // 週は今日から7日分で開く
     S.schedMode = "week"; ls.set("k2s-smode", "week");
     render(); window.scrollTo(0, 0); return;
   }
