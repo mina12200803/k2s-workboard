@@ -1,6 +1,6 @@
 // K2S ワークボード — オフライン対応（画面ファイルを端末に保存）
 // アプリを更新したら VERSION の数字を上げてください。
-const VERSION = "k2s-v15";
+const VERSION = "k2s-v16";
 const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest",
   "icons/favicon-64.png", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
